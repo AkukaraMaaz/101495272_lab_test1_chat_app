@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Room</title>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+
+    <style>
+        body {
+            background: #f5f5f5;
+        }
+
+        #messages {
+            height: 350px;
+            overflow-y: auto;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+            list-style: none;
+        }
+
+        #typing {
+            font-style: italic;
+            color: gray;
+        }
+    </style>
+</head>
+
+<body class="container mt-4">
+
+<h3>Chat Application</h3>
+
+<!-- Top bar -->
+<div class="mb-3">
+    <span id="welcome"></span>
+
+    <button class="btn btn-danger btn-sm float-end"
+            onclick="logout()">Logout</button>
+</div>
+
+
+<!-- Room select -->
+<div class="mb-3">
+    <label>Select Room</label>
+
+    <select id="room" class="form-select w-50">
+        <option value="devops">devops</option>
+        <option value="cloud">cloud</option>
+        <option value="covid19">covid19</option>
+        <option value="sports">sports</option>
+        <option value="nodeJS">nodeJS</option>
+    </select>
+
+    <button class="btn btn-primary mt-2" onclick="joinRoom()">Join</button>
+    <button class="btn btn-secondary mt-2" onclick="leaveRoom()">Leave</button>
+</div>
+
+
+<!-- Messages -->
+<ul id="messages"></ul>
+
+<div id="typing"></div>
+
+
+<!-- Message box -->
+<div class="input-group mt-3">
+    <input id="msg" class="form-control" placeholder="Type message...">
+    <button class="btn btn-success" onclick="send()">Send</button>
+</div>
+
+
+<!-- Socket.io -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+/* =========================
+   SESSION CHECK
+========================= */
+
+const user = localStorage.getItem("user");
+
+if (!user) {
+    window.location.href = "login.html";
+}
+
+document.getElementById("welcome").innerText =
+    "Logged in as: " + user;
+
+
+/* =========================
+   SOCKET SETUP
+========================= */
+
+const socket = io();
+let currentRoom = "";
+
+
+/* =========================
+   JOIN ROOM
+========================= */
+
+function joinRoom() {
+
+    currentRoom = room.value;
+
+    socket.emit("joinRoom", currentRoom);
+
+    messages.innerHTML = "";
+
+    addMessage("System", "Joined room: " + currentRoom);
+}
+
+
+/* =========================
+   LEAVE ROOM
+========================= */
+
+function leaveRoom() {
+
+    socket.emit("leaveRoom", currentRoom);
+
+    addMessage("System", "Left room");
+
+    currentRoom = "";
+}
+
+
+/* =========================
+   SEND MESSAGE
+========================= */
+
+function send() {
+
+    if (!currentRoom) {
+        alert("Join a room first");
+        return;
+    }
+
+    if (msg.value.trim() === "") return;
+
+    socket.emit("groupMessage", {
+        from_user: user,
+        room: currentRoom,
+        message: msg.value
+    });
+
+    msg.value = "";
+}
+
+
+/* =========================
+   RECEIVE MESSAGE
+========================= */
+
+socket.on("groupMessage", (data) => {
+    addMessage(data.from_user, data.message);
+});
+
+
+/* =========================
+   TYPING INDICATOR
+========================= */
+
+msg.addEventListener("input", () => {
+    socket.emit("typing", currentRoom);
+});
+
+socket.on("typing", () => {
+    typing.innerText = "Someone is typing...";
+
+    setTimeout(() => {
+        typing.innerText = "";
+    }, 1000);
+});
+
+
+/* =========================
+   ADD MESSAGE UI
+========================= */
+
+function addMessage(user, message) {
+    const li = document.createElement("li");
+    li.innerText = user + ": " + message;
+    messages.appendChild(li);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+/* =========================
+   LOGOUT (STEP 10)
+========================= */
+
+function logout() {
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
+}
+
+</script>
+
+</body>
+</html>

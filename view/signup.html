@@ -1,0 +1,27 @@
+<form id="form">
+<input id="username">
+<input id="firstname">
+<input id="lastname">
+<input id="password" type="password">
+<button>Signup</button>
+</form>
+
+<script>
+form.onsubmit = async e => {
+ e.preventDefault();
+
+ await fetch("/api/signup", {
+  method:"POST",
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+    username:username.value,
+    firstname:firstname.value,
+    lastname:lastname.value,
+    password:password.value
+  })
+ });
+
+ alert("Signup done");
+ location.href="login.html";
+};
+</script>
